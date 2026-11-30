@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>行情哨兵 · 本地版</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <img src="icon/32.png" alt="" class="brand-icon">
+      <div class="brand-text"><b>行情哨兵</b><span>本地版</span></div>
+    </div>
+    <div class="top-actions">
+      <button id="btnFloat" class="icon-btn" title="显示/隐藏网页浮窗（Ctrl+Shift+M）">▣</button>
+      <button id="btnRefresh" class="icon-btn" title="立即刷新">↻</button>
+      <button id="btnSettings" class="icon-btn" title="设置">⚙</button>
+    </div>
+  </header>
+
+  <div class="statusbar">
+    <span id="statusDot" class="dot"></span>
+    <span id="statusText">读取中…</span>
+    <span id="statusDetail" class="muted"></span>
+    <span id="lastTs" class="grow muted right"></span>
+  </div>
+
+  <div class="toolbar">
+    <div id="groupChips" class="chips"></div>
+    <button id="btnAdd" class="primary sm">＋添加</button>
+  </div>
+
+  <main id="list" class="list" aria-live="polite"></main>
+
+  <section id="alertsPane" class="pane hidden">
+    <div class="pane-head"><b>提醒</b><span id="alertsCount" class="muted"></span></div>
+    <div id="alertList" class="alert-list"></div>
+    <div id="alertEmpty" class="empty small">还没有提醒。在自选行点 🔔 添加价格 / 涨跌幅 / 异动提醒。</div>
+  </section>
+
+  <section id="positionPane" class="pane hidden">
+    <div class="pane-head"><b>持仓</b><span id="positionSummary" class="muted"></span></div>
+    <div id="positionList" class="pos-list"></div>
+    <div id="positionEmpty" class="empty small">在自选行点「⋯」→ 设置持仓，填入份额与成本价。</div>
+  </section>
+
+  <nav class="tabbar">
+    <button data-tab="watch" class="active">自选</button>
+    <button data-tab="alerts">提醒<span id="alertBadge" class="badge hidden"></span></button>
+    <button data-tab="position">持仓</button>
+  </nav>
+
+  <footer class="foot">数据仅保存在本机 · 不需要注册账号</footer>
+</div>
+
+<!-- 添加股票 -->
+<div id="addModal" class="modal hidden">
+  <div class="sheet">
+    <div class="sheet-head"><b>添加自选</b><button class="icon-btn close" data-close="addModal">✕</button></div>
+    <div class="search-box">
+      <input id="searchInput" type="text" placeholder="代码 / 名称 / 拼音，如 603986、兆易创新" autocomplete="off">
+      <button id="searchBtn" class="sm">搜索</button>
+    </div>
+    <div class="group-select-row">
+      <span class="muted">加入分组</span>
+      <select id="addGroupSelect"></select>
+    </div>
+    <div id="searchResults" class="search-results"></div>
+    <div id="searchHint" class="empty small">支持 A 股、港股、美股、指数、ETF/基金。</div>
+  </div>
+</div>
+
+<!-- 新建提醒 -->
+<div id="alertModal" class="modal hidden">
+  <div class="sheet">
+    <div class="sheet-head"><b>新建提醒</b><button class="icon-btn close" data-close="alertModal">✕</button></div>
+    <div id="alertStockName" class="alert-stock"></div>
+    <label class="field"><span>提醒类型</span>
+      <select id="alertType">
+        <option value="price_above">价格达到</option>
+        <option value="price_below">价格跌至</option>
+        <option value="pct_above">日涨幅超过</option>
+        <option value="pct_below">日跌幅超过</option>
+        <option value="speed_above">1分钟涨速超过</option>
+        <option value="speed_below">1分钟跌速超过</option>
+        <option value="limit_up">封涨停</option>
+        <option value="limit_down">封跌停</option>
+        <option value="limit_up_open">打开涨停</option>
+        <option value="limit_down_open">打开跌停</option>
+        <option value="big_buy">大单涌入（短时成交额）</option>
+        <option value="big_sell">大单出逃（短时成交额）</option>
+        <option value="ma_golden">均线金叉（MA5/MA10）</option>
+        <option value="ma_death">均线死叉（MA5/MA10）</option>
+      </select>
+    </label>
+    <label class="field" id="alertValueField"><span id="alertValueLabel">触发价</span>
+      <div class="input-unit"><input id="alertValue" type="number" step="0.01" placeholder="0.00"><em id="alertUnit"></em></div>
+    </label>
+    <label class="field"><span>重复提醒</span>
+      <select id="alertRepeat">
+        <option value="0">按全局冷却（默认10分钟）</option>
+        <option value="60">1分钟内只提醒一次</option>
+        <option value="300">5分钟内只提醒一次</option>
+        <option value="1800">30分钟内只提醒一次</option>
+      </select>
+    </label>
+    <label class="check"><input id="alertOnce" type="checkbox"> 只提醒一次（触发后自动关闭）</label>
+    <div class="sheet-actions">
+      <button id="alertTest" class="ghost">测试一次</button>
+      <button id="alertSave" class="primary">保存提醒</button>
+    </div>
+    <div class="hint" id="alertHint"></div>
+  </div>
+</div>
+
+<!-- 新建分组 -->
+<div id="groupModal" class="modal hidden">
+  <div class="sheet narrow">
+    <div class="sheet-head"><b>新建分组</b><button class="icon-btn close" data-close="groupModal">✕</button></div>
+    <input id="groupNameInput" type="text" placeholder="分组名称，如 半导体、港股" maxlength="12">
+    <div class="sheet-actions"><button id="groupSave" class="primary">创建</button></div>
+  </div>
+</div>
+
+<!-- 持仓 -->
+<div id="positionModal" class="modal hidden">
+  <div class="sheet narrow">
+    <div class="sheet-head"><b>设置持仓</b><button class="icon-btn close" data-close="positionModal">✕</button></div>
+    <div id="positionStockName" class="alert-stock"></div>
+    <label class="field"><span>持有份额 / 股数</span><input id="posShares" type="number" step="1" placeholder="0"></label>
+    <label class="field"><span>成本价</span><input id="posCost" type="number" step="0.001" placeholder="0.000"></label>
+    <div class="hint">用于计算市值、浮动盈亏与当日盈亏，只存本机。</div>
+    <div class="sheet-actions">
+      <button id="posClear" class="ghost danger-text">清空持仓</button>
+      <button id="posSave" class="primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 行菜单 -->
+<div id="rowMenu" class="popmenu hidden">
+  <button data-act="alert">🔔 新建提醒</button>
+  <button data-act="position">💼 设置持仓</button>
+  <button data-act="pin">📌 置顶/取消</button>
+  <button data-act="group">↗ 移到分组</button>
+  <button data-act="remove" class="danger-text">🗑 移出自选</button>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="popup.js"></script>
+</body>
+</html>

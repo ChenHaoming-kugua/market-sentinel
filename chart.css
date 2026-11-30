@@ -1,0 +1,105 @@
+:root {
+  --bg: #0b1220;
+  --bg2: #111a2e;
+  --line: rgba(148, 163, 184, .16);
+  --text: #e8edf7;
+  --muted: #8b98ad;
+  --accent: #38bdf8;
+  --up: #ef4444;
+  --down: #22c55e;
+}
+body[data-up="green"] { --up: #22c55e; --down: #ef4444; }
+body[data-theme="light"] {
+  --bg: #f4f6fb;
+  --bg2: #ffffff;
+  --line: rgba(15, 23, 42, .10);
+  --text: #0f172a;
+  --muted: #64748b;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg); color: var(--text);
+  font: 13px/1.45 -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  overflow: hidden;
+}
+
+#app { height: 100%; display: flex; flex-direction: column; }
+
+.top {
+  display: flex; align-items: center; gap: 18px;
+  padding: 12px 18px 10px; border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--bg2), var(--bg));
+}
+.stock { min-width: 180px; }
+.stock-line { display: flex; align-items: baseline; gap: 8px; }
+.stock-line b { font-size: 18px; }
+.stock-line span { font-size: 11px; }
+.tag { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 10px; line-height: 15px; color: var(--muted); }
+.stock-sub { font-size: 11px; margin-top: 3px; min-height: 16px; }
+
+.quote { display: flex; align-items: baseline; gap: 10px; flex: 1; font-variant-numeric: tabular-nums; }
+.quote b { font-size: 24px; letter-spacing: .4px; }
+.quote span { font-size: 14px; font-weight: 600; }
+.quote #changeAbs { font-weight: 400; font-size: 12px; }
+
+.up { color: var(--up); }
+.down { color: var(--down); }
+.flat { color: var(--muted); }
+
+.actions { display: flex; gap: 6px; }
+button.ghost {
+  appearance: none; border: 1px solid var(--line); background: var(--bg2); color: var(--text);
+  padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 12px;
+}
+button.ghost:hover { border-color: rgba(56, 189, 248, .45); color: var(--accent); }
+
+.subbar {
+  display: flex; align-items: center; gap: 16px; padding: 8px 18px;
+  border-bottom: 1px solid var(--line); flex-wrap: wrap;
+}
+.periods { display: flex; gap: 4px; background: var(--bg2); padding: 3px; border-radius: 9px; border: 1px solid var(--line); }
+.periods button {
+  appearance: none; border: 0; background: transparent; color: var(--muted);
+  padding: 4px 11px; border-radius: 7px; cursor: pointer; font-size: 12px;
+}
+.periods button.active { background: rgba(56, 189, 248, .16); color: var(--accent); font-weight: 600; }
+.ind { display: flex; gap: 12px; font-size: 11px; color: var(--muted); align-items: center; }
+.ind select {
+  background: var(--bg2); color: var(--text); border: 1px solid var(--line);
+  border-radius: 7px; padding: 4px 7px; font-size: 11px; outline: none;
+}
+.links { margin-left: auto; display: flex; gap: 12px; font-size: 11px; }
+.links a { color: var(--muted); text-decoration: none; }
+.links a:hover { color: var(--accent); }
+
+.chart-wrap { position: relative; flex: 1; min-height: 0; }
+.chart { width: 100%; height: 100%; }
+
+.loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: rgba(11, 18, 32, .55); color: var(--muted); font-size: 12px; z-index: 4;
+}
+body[data-theme="light"] .loading { background: rgba(244, 246, 251, .65); }
+.spinner {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid rgba(148,163,184,.25); border-top-color: var(--accent);
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.errorbox {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%);
+  border: 1px solid rgba(239, 68, 68, .35); background: rgba(127, 29, 29, .16);
+  color: var(--text); padding: 14px 18px; border-radius: 12px; text-align: center;
+  max-width: 420px; line-height: 1.7; z-index: 5;
+}
+.errorbox button { margin-top: 8px; }
+
+.foot {
+  display: flex; justify-content: space-between; gap: 10px;
+  padding: 6px 18px 8px; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 10px;
+}
+.hidden { display: none !important; }

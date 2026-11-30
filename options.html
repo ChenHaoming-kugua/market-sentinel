@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>设置 · 行情哨兵本地版</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+<div class="page">
+  <header class="header">
+    <div class="brand"><img src="icon/48.png" alt=""><div><b>行情哨兵 · 本地版</b><span>无需注册 · 数据只存本机</span></div></div>
+    <div class="version">v1.0.0</div>
+  </header>
+
+  <div id="welcome" class="banner hidden">
+    <b>安装好了。</b> 点浏览器右上角拼图图标，把「行情哨兵 · 本地版」固定到工具栏；按 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> 可在网页上呼出浮窗。所有自选、提醒、持仓都只保存在这台电脑，不会上传，也不需要注册任何账号。
+  </div>
+
+  <section class="card">
+    <h2>行情与提醒</h2>
+    <div class="grid2">
+      <label class="row"><span>刷新间隔</span>
+        <select id="refreshSec">
+          <option value="3">3 秒（盘中更快）</option>
+          <option value="5">5 秒（推荐）</option>
+          <option value="10">10 秒</option>
+          <option value="15">15 秒</option>
+          <option value="30">30 秒</option>
+          <option value="60">60 秒（省资源）</option>
+        </select>
+      </label>
+      <label class="row"><span>提醒冷却</span>
+        <select id="alertCooldownSec">
+          <option value="60">1 分钟</option>
+          <option value="300">5 分钟</option>
+          <option value="600">10 分钟（推荐）</option>
+          <option value="1800">30 分钟</option>
+          <option value="3600">1 小时</option>
+        </select>
+      </label>
+      <label class="row"><span>主题</span>
+        <select id="theme"><option value="dark">深色</option><option value="light">浅色</option></select>
+      </label>
+      <label class="row"><span>涨跌颜色</span>
+        <select id="upColor"><option value="red">红涨绿跌（A股习惯）</option><option value="green">绿涨红跌（国际习惯）</option></select>
+      </label>
+    </div>
+    <div class="switches">
+      <div class="switch-row"><span>系统通知</span><label class="switch"><input type="checkbox" id="notify"><span></span></label></div>
+      <div class="switch-row"><span>提醒声音</span><label class="switch"><input type="checkbox" id="sound"><span></span></label></div>
+      <div class="switch-row"><span>网页内提醒横幅</span><label class="switch"><input type="checkbox" id="webToast"><span></span></label></div>
+      <div class="switch-row"><span>工具栏角标显示未读数</span><label class="switch"><input type="checkbox" id="badge"><span></span></label></div>
+    </div>
+    <div class="quiet">
+      <div class="switch-row"><span>免打扰时段（不弹通知、不响铃）</span><label class="switch"><input type="checkbox" id="quietEnabled"><span></span></label></div>
+      <div class="quiet-times">
+        <input type="time" id="quietStart" value="23:00"> 至 <input type="time" id="quietEnd" value="07:00">
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>网页浮窗</h2>
+    <div class="switch-row"><span>启用浮窗（打开网页时显示）</span><label class="switch"><input type="checkbox" id="floatEnabled"><span></span></label></div>
+    <div class="grid2">
+      <label class="row"><span>宽度 <em id="widthVal"></em></span><input type="range" id="floatWidth" min="260" max="560" step="10"></label>
+      <label class="row"><span>显示行数 <em id="rowsVal"></em></span><input type="range" id="floatRows" min="2" max="12" step="1"></label>
+      <label class="row"><span>背景不透明度 <em id="opacityVal"></em></span><input type="range" id="floatOpacity" min="0.55" max="1" step="0.01"></label>
+      <label class="row"><span>字号 <em id="fontVal"></em></span><input type="range" id="floatFontSize" min="10" max="16" step="1"></label>
+    </div>
+    <div class="switch-row"><span>默认隐私模式（浮窗隐藏名称与数值）</span><label class="switch"><input type="checkbox" id="floatPrivacy"><span></span></label></div>
+    <div class="preview-note">拖动浮窗标题栏移动位置，右下角可调大小；按 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> 快速显示/隐藏。</div>
+    <div class="actions"><button id="resetFloat" class="ghost">重置浮窗位置与样式</button></div>
+  </section>
+
+  <section class="card">
+    <h2>分组</h2>
+    <div id="groupList" class="group-list"></div>
+    <div class="inline-add"><input type="text" id="newGroupName" maxlength="12" placeholder="新分组名称"><button id="addGroup" class="primary sm">新建分组</button></div>
+    <div class="preview-note">双击自选页的分组标签可重命名；右键可删除。</div>
+  </section>
+
+  <section class="card">
+    <h2>数据管理</h2>
+    <div class="three-actions">
+      <button id="exportBtn" class="ghost">导出备份 JSON</button>
+      <button id="importBtn" class="ghost">导入备份</button>
+      <button id="clearLogsBtn" class="ghost danger">清空提醒记录</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+    <div class="preview-note">备份包含自选、分组、提醒、持仓与设置；不包含账号信息（本来也没有）。</div>
+  </section>
+
+  <section class="card about">
+    <h2>关于</h2>
+    <p>这是一个本地实现版：不连接任何账号服务，不调用需要登录的接口，所有数据仅保存在浏览器扩展的本地存储中。K 线、分时与行情来自东方财富公开行情接口，仅供个人参考，不构成投资建议。</p>
+    <p class="muted">版本 v1.0.0 · 快捷键 Ctrl+Shift+M · 删除扩展会同时删除本地数据，请先导出备份。</p>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+</div>
+<script src="options.js"></script>
+</body>
+</html>

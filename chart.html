@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>行情图表 · 行情哨兵本地版</title>
+  <link rel="stylesheet" href="chart.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="stock">
+      <div class="stock-line"><b id="stockName">读取中…</b><span id="stockCode" class="muted"></span><span id="stockMarket" class="tag"></span></div>
+      <div class="stock-sub"><span id="stockIndustry" class="muted"></span></div>
+    </div>
+    <div class="quote">
+      <b id="price">—</b>
+      <span id="change" class="flat">—</span>
+      <span id="changeAbs" class="muted">—</span>
+    </div>
+    <div class="actions">
+      <button id="btnAlert" class="ghost">🔔 提醒</button>
+      <button id="btnPos" class="ghost">💼 持仓</button>
+      <button id="btnReload" class="ghost">↻</button>
+    </div>
+  </header>
+
+  <div class="subbar">
+    <div class="periods" id="periods">
+      <button data-mode="trend" class="active">分时</button>
+      <button data-klt="101">日K</button>
+      <button data-klt="102">周K</button>
+      <button data-klt="103">月K</button>
+      <button data-klt="106">年K</button>
+    </div>
+    <div class="ind">
+      <label>主图 <select id="mainInd"><option value="MA">均线 MA</option><option value="BOLL">布林 BOLL</option><option value="NONE">无</option></select></label>
+      <label>副图 <select id="subInd"><option value="MACD">MACD</option><option value="KDJ">KDJ</option><option value="RSI">RSI</option><option value="VOL">成交量</option></select></label>
+    </div>
+    <div class="links">
+      <a id="linkEast" href="#" target="_blank" rel="noreferrer">东方财富</a>
+      <a id="linkXueqiu" href="#" target="_blank" rel="noreferrer">雪球</a>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <div id="chart" class="chart"></div>
+    <div id="loading" class="loading hidden"><div class="spinner"></div><span>读取行情…</span></div>
+    <div id="error" class="errorbox hidden"></div>
+  </div>
+
+  <footer class="foot">
+    <span>数据：东方财富公开行情接口 · K线前复权</span>
+    <span>本地存储 · 无需登录 · 仅供参考，不构成投资建议</span>
+  </footer>
+</div>
+<script src="vendor/echarts.min.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>

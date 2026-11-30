@@ -1,0 +1,70 @@
+{
+  "manifest_version": 3,
+  "name": "行情哨兵 · 本地版",
+  "short_name": "行情哨兵本地版",
+  "description": "无需注册、数据只存本地的 A 股/港股/美股行情提醒插件：自选分组、全周期K线、价格与盘口异动提醒、网页浮窗。",
+  "version": "1.0.0",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6buPAgr2jJCTWHyVKTEbhy8Zx3/YItqOVXEqMBCsMRhZUPwdYzyMNW8qOymJXEk+NQ9q7SeCR71J8sQ6xcGyYqMftl/KSozzGnJF1mGZ8S2/CmmCHkO5Pt/CHA+XClRdrZk7hAVQgELZ5FqeV2rcrsGyJK7lO30AIm4VHoOKu9dWvaOPf6v4jQ+8WOCshNQMl6pjIhw+j8WFsx/mrLDgRj1CEZyC73aBp3cfCehWniXJJ72gFji/t21mgFCZ4kcRg2bqYU89MNuU0lejgnXaebOO/zxzWmOC8I4eK63qqRERR7ONn0c/kO7N07ZAhS79O5GO3r9ciN35hsOWzUOPeQIDAQAB",
+  "icons": {
+    "16": "icon/16.png",
+    "32": "icon/32.png",
+    "48": "icon/48.png",
+    "128": "icon/128.png"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "alarms",
+    "notifications",
+    "offscreen",
+    "activeTab",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://*.eastmoney.com/*",
+    "https://*.gtimg.cn/*",
+    "https://*.sinajs.cn/*",
+    "https://*.xueqiu.com/*"
+  ],
+  "commands": {
+    "toggle-float": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+M",
+        "mac": "MacCtrl+Shift+M"
+      },
+      "description": "显示/隐藏网页浮窗"
+    }
+  },
+  "action": {
+    "default_title": "行情哨兵 · 本地版",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon/16.png",
+      "32": "icon/32.png",
+      "48": "icon/48.png",
+      "128": "icon/128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "open_in_tab": true,
+    "page": "options.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "run_at": "document_idle",
+      "js": ["content.js"]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["icon/*.png"],
+      "matches": ["http://*/*", "https://*/*"]
+    }
+  ]
+}

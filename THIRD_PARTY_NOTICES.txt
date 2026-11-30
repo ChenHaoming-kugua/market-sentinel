@@ -1,0 +1,11 @@
+第三方组件声明
+================
+
+Apache ECharts 5.5.0
+- 文件：vendor/echarts.min.js
+- 许可证：Apache License 2.0
+- 项目主页：https://echarts.apache.org/
+- 版权归 Apache ECharts 及其贡献者所有。
+
+本扩展的其他代码为本地独立实现。
+行情数据来自东方财富公开行情接口，数据版权归原提供方所有。
