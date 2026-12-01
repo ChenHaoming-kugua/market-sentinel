@@ -98,7 +98,7 @@ git clone https://github.com/ChenHaoming-kugua/market-sentinel.git
 
 - 自选、分组、提醒、持仓、设置全部保存在 `chrome.storage.local`。
 - 不读取浏览记录、不读取剪贴板、不向任何服务器上传自选/持仓。
-- 行情请求只发往东方财富公开接口：
+- 行情请求主要发往东方财富公开接口：
   - `push2.eastmoney.com`
   - `push2his.eastmoney.com`
   - `searchapi.eastmoney.com`
