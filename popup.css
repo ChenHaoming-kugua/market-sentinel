@@ -310,15 +310,65 @@ body { overflow: hidden; }
 /* 底部资产汇总 */
 .summary-strip {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-  padding: 6px 12px 5px;
+  grid-template-columns: minmax(0, .84fr) repeat(2, minmax(0, 1fr));
+  gap: 0;
+  padding: 0;
   border-top: 1px solid var(--line);
+  background: var(--surface);
   flex: none;
 }
-.summary-card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; min-width: 0; }
-.summary-card span { display: block; color: var(--muted); font-size: 9.5px; line-height: 1.35; }
-.summary-card b { display: block; font-size: 13.5px; font-variant-numeric: tabular-nums; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.summary-card {
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  padding: 8px 10px 8px 12px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.summary-card:last-child { border-right: 0; }
+.summary-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 16px; }
+.summary-head span { display: block; color: var(--muted); font-size: 9.5px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.summary-eye {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #a0aab8;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  transition: background .15s, color .15s;
+}
+.summary-eye:hover { color: var(--accent); background: var(--surface-2); }
+.summary-eye[data-private="true"] { color: #ff8a00; }
+.summary-eye svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.summary-eye .eye-off { display: none; }
+.summary-eye[data-private="true"] .eye-open { display: none; }
+.summary-eye[data-private="true"] .eye-off { display: inline-flex; }
+.summary-value {
+  display: block;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  min-height: 18px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+.summary-value.masked { color: var(--muted); font-weight: 600; letter-spacing: 2px; }
+.summary-profit-value { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 4px; row-gap: 0; min-width: 0; }
+.summary-profit-value__amount { display: block; white-space: nowrap; }
+.summary-profit-value__percent { color: inherit; font-size: 10px; font-weight: 600; line-height: 13px; white-space: nowrap; }
 
 /* 底部导航 */
 .tabbar { display: flex; border-top: 1px solid var(--line); background: var(--surface); flex: none; }

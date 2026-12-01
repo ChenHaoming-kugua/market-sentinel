@@ -4,7 +4,7 @@
 
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white)
 ![No Login](https://img.shields.io/badge/No%20Login-Local%20Only-22c55e)
-![Version](https://img.shields.io/badge/version-1.0.1-8b5cf6)
+![Version](https://img.shields.io/badge/version-1.0.2-8b5cf6)
 
 支持 Chrome / Edge（Chromium 内核，版本 ≥ 116）。安装后即可使用全部本地功能，包括通常被放在登录墙后面的分时与 K 线。
 
@@ -61,7 +61,10 @@
 ### 持仓
 - 在自选行 `⋯` →「设置持仓」，填份额与成本价
 - 「持仓」页显示市值、浮动盈亏、收益率、当日盈亏、合计
+- 底部三张汇总卡支持一键隐私：点「总资产」旁的眼睛，总资产/当日盈亏/持仓盈亏全部变成 `****`，再点恢复显示
 - 仅作本地记账，不连接券商
+
+![汇总隐私](docs/privacy.png)
 
 ### 数据
 - 设置页可导出/导入 JSON 备份（自选、分组、提醒、持仓、设置）
@@ -99,6 +102,7 @@ git clone https://github.com/ChenHaoming-kugua/market-sentinel.git
   - `push2.eastmoney.com`
   - `push2his.eastmoney.com`
   - `searchapi.eastmoney.com`
+- K 线/分时主源失败时，自动切腾讯公开备用行情 `web.ifzq.gtimg.cn`；仍然不需要账号，不上传自选/持仓。
 - 卸载扩展会删除本地数据；卸载前先在设置页导出 JSON。
 
 ## 技术实现

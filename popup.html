@@ -55,10 +55,25 @@
     <div id="positionEmpty" class="empty small">在自选行点「⋯」→ 设置持仓，填入份额与成本价。</div>
   </section>
 
-  <section id="summaryStrip" class="summary-strip">
-    <div class="summary-card"><span>总资产</span><b id="sumTotal">¥—</b></div>
-    <div class="summary-card"><span>当日盈亏</span><b id="sumDay" class="flat">—</b></div>
-    <div class="summary-card"><span>持仓盈亏</span><b id="sumPnl" class="flat">—</b></div>
+  <section id="summaryStrip" class="summary-strip" aria-label="资产汇总">
+    <div class="summary-card">
+      <div class="summary-head">
+        <span>总资产</span>
+        <button id="btnSummaryPrivacy" class="summary-eye" type="button" title="显示汇总数据" aria-label="显示汇总数据" aria-pressed="true">
+          <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5 10 6.5 10 6.5-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+          <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1A11.8 11.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.6"/><path d="M6.6 6.6A17.5 17.5 0 0 0 2 12s3.6 6 10 6a11.6 11.6 0 0 0 4.1-.7"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+        </button>
+      </div>
+      <b id="sumTotal" class="summary-value">¥—</b>
+    </div>
+    <div class="summary-card">
+      <div class="summary-head"><span>当日盈亏</span></div>
+      <b id="sumDay" class="summary-value flat">—</b>
+    </div>
+    <div class="summary-card">
+      <div class="summary-head"><span>持仓盈亏</span></div>
+      <b id="sumPnl" class="summary-value flat">—</b>
+    </div>
   </section>
 
   <nav class="tabbar">

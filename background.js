@@ -31,6 +31,7 @@ const DEFAULT_SETTINGS = {
   badge: true,
   webToast: true,
   alertCooldownSec: 600,
+  summaryPrivacy: true,
   quietEnabled: false,
   quietStart: '23:00',
   quietEnd: '07:00',

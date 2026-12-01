@@ -149,6 +149,7 @@ function positionTotals() {
   let totalMv = 0;
   let totalPnl = 0;
   let totalDay = 0;
+  let totalCost = 0;
   for (const st of rows) {
     const q = quotes[st.secid] || {};
     const price = Number(q.price) || Number(st.position.cost) || 0;
@@ -156,9 +157,10 @@ function positionTotals() {
     const cost = Number(st.position.cost) || 0;
     totalMv += price * shares;
     totalPnl += (price - cost) * shares;
+    totalCost += cost * shares;
     totalDay += q.prevClose ? (price - q.prevClose) * shares : 0;
   }
-  return { rows, totalMv, totalPnl, totalDay };
+  return { rows, totalMv, totalPnl, totalDay, totalCost };
 }
 
 function fmtMoney(v) {
@@ -167,26 +169,61 @@ function fmtMoney(v) {
   return n.toLocaleString('zh-CN', { maximumFractionDigits: 0 });
 }
 
+function profitValueHtml(amount, pct) {
+  return `<span class="summary-profit-value"><span class="summary-profit-value__amount">${amount}</span><small class="summary-profit-value__percent">(${fmtPct(pct)})</small></span>`;
+}
+
+function updatePrivacyButton(hidden) {
+  const btn = $('#btnSummaryPrivacy');
+  if (!btn) return;
+  btn.dataset.private = hidden ? 'true' : 'false';
+  btn.title = hidden ? '显示汇总数据' : '隐藏汇总数据';
+  btn.setAttribute('aria-label', btn.title);
+  btn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+}
+
 function renderSummary() {
   if (!appState) return;
-  const { rows, totalMv, totalPnl, totalDay } = positionTotals();
+  const { rows, totalMv, totalPnl, totalDay, totalCost } = positionTotals();
   const total = $('#sumTotal');
   const day = $('#sumDay');
   const pnl = $('#sumPnl');
   if (!total || !day || !pnl) return;
+  const hidden = appState.settings.summaryPrivacy !== false;
+  updatePrivacyButton(hidden);
+  if (hidden) {
+    total.textContent = '****';
+    day.textContent = '****';
+    pnl.textContent = '****';
+    total.className = 'summary-value masked';
+    day.className = 'summary-value masked';
+    pnl.className = 'summary-value masked';
+    return;
+  }
   if (!rows.length) {
     total.textContent = '¥—';
     day.textContent = '—';
     pnl.textContent = '—';
-    day.className = 'flat';
-    pnl.className = 'flat';
+    total.className = 'summary-value';
+    day.className = 'summary-value flat';
+    pnl.className = 'summary-value flat';
     return;
   }
   total.textContent = '¥' + fmtMoney(totalMv);
-  day.textContent = (totalDay >= 0 ? '+' : '') + fmtMoney(totalDay);
-  day.className = cclass(totalDay);
-  pnl.textContent = (totalPnl >= 0 ? '+' : '') + fmtMoney(totalPnl) + '（' + fmtPct(totalMv - totalPnl > 0 ? totalPnl / (totalMv - totalPnl) * 100 : 0) + '）';
-  pnl.className = cclass(totalPnl);
+  total.className = 'summary-value';
+  if (totalCost <= 0) {
+    day.textContent = '—';
+    pnl.textContent = '—';
+    day.className = 'summary-value flat';
+    pnl.className = 'summary-value flat';
+    return;
+  }
+  const dayAmount = (totalDay >= 0 ? '+' : '') + fmtMoney(totalDay);
+  const pnlAmount = (totalPnl >= 0 ? '+' : '') + fmtMoney(totalPnl);
+  day.innerHTML = profitValueHtml(dayAmount, totalDay / totalCost * 100);
+  pnl.innerHTML = profitValueHtml(pnlAmount, totalPnl / totalCost * 100);
+  day.className = 'summary-value ' + cclass(totalDay);
+  pnl.className = 'summary-value ' + cclass(totalPnl);
 }
 
 
@@ -644,6 +681,22 @@ function bind() {
   });
   $('#btnFloat').addEventListener('click', toggleFloat);
   $('#btnAdd').addEventListener('click', openAddModal);
+  $('#btnSummaryPrivacy').addEventListener('click', async () => {
+    if (!appState) return;
+    const hidden = appState.settings.summaryPrivacy !== false;
+    const next = !hidden;
+    appState.settings.summaryPrivacy = next;
+    renderSummary();
+    try {
+      const data = await send('saveSettings', { patch: { summaryPrivacy: next } });
+      if (data && data.settings) appState.settings = data.settings;
+      renderSummary();
+      toast(next ? '已隐藏汇总数据' : '已显示汇总数据');
+    } catch (e) {
+      toast(e.message);
+      await refreshState();
+    }
+  });
 
   $('#indexCards').addEventListener('click', (e) => {
     const card = e.target.closest('.index-card');
