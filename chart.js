@@ -32,6 +32,9 @@ function fmt(v, d = 2) {
   if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
   return Number(v).toFixed(d);
 }
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 function fmtPct(v) {
   if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
   const n = Number(v);
@@ -427,6 +430,10 @@ async function loadChart() {
       }
     }
     currentData = data;
+    const src = $('#dataSource');
+    if (src) src.textContent = data.source === 'tencent'
+      ? '数据：腾讯备用行情 · K线前复权'
+      : '数据：东方财富公开行情接口 · K线前复权';
     setHeader();
     const opt = mode === 'trend' ? makeTrendOption(data) : makeKlineOption(data);
     if (!chart) {
@@ -436,8 +443,16 @@ async function loadChart() {
     chart.clear();
     chart.setOption(opt, true);
   } catch (e) {
+    const raw = String((e && e.message) || e || '未知错误');
+    const detail = /failed to fetch|networkerror|load failed/i.test(raw)
+      ? '网络请求失败（Failed to fetch）'
+      : raw;
     $('#error').classList.remove('hidden');
-    $('#error').innerHTML = `读取失败：${e.message}<br><small>检查网络，或稍后重试。数据来自东方财富公开接口。</small><br><button class="ghost" id="retry">重试</button>`;
+    $('#error').innerHTML = `<span class="error-tag">行情数据读取失败</span>
+      <div class="error-title">图表加载失败</div>
+      <div class="error-detail">${escapeHtml(detail)}</div>
+      <div class="error-hint">已自动尝试备用数据源。若仍失败，请检查代理 / VPN / 安全软件，或稍后重试。</div>
+      <div class="error-actions"><button class="ghost" id="retry">重新加载</button></div>`;
     const retry = document.querySelector('#retry');
     if (retry) retry.addEventListener('click', () => loadChart());
   } finally {

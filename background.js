@@ -24,7 +24,7 @@ const DEFAULT_FLOAT = {
 
 const DEFAULT_SETTINGS = {
   refreshSec: 5,
-  theme: 'dark',
+  theme: 'light',
   upColor: 'red',
   sound: true,
   notify: true,
@@ -628,31 +628,191 @@ function kltLabel(klt) {
   return { 1: '分时', 101: '日K', 102: '周K', 103: '月K', 104: '季K', 105: '半年K', 106: '年K' }[klt] || klt + '';
 }
 
+/* 备用行情源：部分网络会拦截 push2his.eastmoney.com（表现为 Failed to fetch），
+   这里用腾讯公开行情兜底，避免图表整页失败。 */
+function tencentSymbol(secid) {
+  const market = marketOf(secid);
+  const code = String(secid).split('.')[1] || '';
+  if (market === 'SH') return 'sh' + code;
+  if (market === 'SZ') return 'sz' + code;
+  if (market === 'BJ') return 'bj' + code;
+  if (market === 'HK') return 'hk' + code;
+  if (market === 'US') return 'us' + code.toUpperCase();
+  return null;
+}
+
+function aggregateYearKlines(klines) {
+  const out = [];
+  let cur = null;
+  let prevClose = null;
+  const flush = () => {
+    if (!cur) return;
+    const pct = prevClose ? (cur.close - prevClose) / prevClose * 100 : 0;
+    out.push({
+      date: `${cur.year}-12-31`,
+      open: cur.open,
+      close: cur.close,
+      high: cur.high,
+      low: cur.low,
+      volume: cur.volume,
+      amount: cur.amount,
+      amplitude: prevClose ? (cur.high - cur.low) / prevClose * 100 : 0,
+      pct,
+      change: prevClose ? cur.close - prevClose : 0,
+      turnover: 0
+    });
+    prevClose = cur.close;
+    cur = null;
+  };
+  for (const k of klines) {
+    const year = String(k.date || '').slice(0, 4);
+    if (!year) continue;
+    if (!cur || cur.year !== year) {
+      flush();
+      cur = {
+        year,
+        open: k.open,
+        close: k.close,
+        high: k.high,
+        low: k.low,
+        volume: Number(k.volume) || 0,
+        amount: Number(k.amount) || 0
+      };
+    } else {
+      cur.close = k.close;
+      cur.high = Math.max(cur.high, k.high);
+      cur.low = Math.min(cur.low, k.low);
+      cur.volume += Number(k.volume) || 0;
+      cur.amount += Number(k.amount) || 0;
+    }
+  }
+  flush();
+  return out;
+}
+
+async function tencentKline(secid, klt, fqt, limit) {
+  const symbol = tencentSymbol(secid);
+  if (!symbol) throw new Error('备用 K 线不支持该市场');
+  const type = { 101: 'day', 102: 'week', 103: 'month', 104: 'month', 105: 'month', 106: 'month' }[klt] || 'day';
+  const adj = fqt === 0 ? '' : fqt === 2 ? 'hfq' : 'qfq';
+  const param = `${symbol},${type},,,${Math.min(Math.max(Number(limit) || 320, 10), 640)},${adj}`;
+  const url = `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${encodeURIComponent(param)}`;
+  const json = await apiGet(url, 12000);
+  const d = json && json.data && json.data[symbol];
+  if (!d) throw new Error('备用 K 线无数据');
+  const rows = d[`${adj}${type}`] || d[type] || [];
+  if (!Array.isArray(rows) || !rows.length) throw new Error('备用 K 线无数据');
+  let prevClose = num(d.prec);
+  let klines = rows.map((row) => {
+    const p = row;
+    const open = num(p[1]);
+    const close = num(p[2]);
+    const high = num(p[3]);
+    const low = num(p[4]);
+    const volume = num(p[5]);
+    const base = prevClose || close;
+    const pct = base ? (close - base) / base * 100 : 0;
+    prevClose = close;
+    return {
+      date: String(p[0] || ''),
+      open, close, high, low, volume,
+      amount: 0,
+      amplitude: base ? (high - low) / base * 100 : 0,
+      pct,
+      change: base ? close - base : 0,
+      turnover: 0
+    };
+  }).filter((x) => isNum(x.close));
+  if (!klines.length) throw new Error('备用 K 线无数据');
+  if (klt === 106) klines = aggregateYearKlines(klines);
+  const qt = (d.qt && d.qt[symbol]) || [];
+  return {
+    secid,
+    code: String(secid).split('.')[1] || '',
+    name: String(qt[1] || ''),
+    klt,
+    klines: klines.slice(-limit),
+    preClose: num(d.prec),
+    source: 'tencent'
+  };
+}
+
+async function tencentTrends(secid, ndays = 1) {
+  const symbol = tencentSymbol(secid);
+  if (!symbol) throw new Error('备用分时不支持该市场');
+  const url = `https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=${encodeURIComponent(symbol)}`;
+  const json = await apiGet(url, 12000);
+  const d = json && json.data && json.data[symbol];
+  const rows = d && d.data && d.data.data;
+  if (!Array.isArray(rows) || !rows.length) throw new Error('备用分时无数据');
+  const qt = (d.qt && d.qt[symbol]) || [];
+  const preClose = num(qt[4]);
+  let last = preClose;
+  const points = rows.map((row) => {
+    const p = String(row).trim().split(/\s+/);
+    const price = num(p[1]);
+    const volume = num(p[2]);
+    const open = last || price;
+    last = price;
+    return {
+      time: (p[0] || '').replace(/^(\d{2})(\d{2})$/, '$1:$2'),
+      open,
+      price,
+      high: Math.max(open, price),
+      low: Math.min(open, price),
+      volume,
+      amount: 0,
+      avg: num(p[3]) || price
+    };
+  }).filter((x) => isNum(x.price));
+  if (!points.length) throw new Error('备用分时无数据');
+  return {
+    secid,
+    code: String(secid).split('.')[1] || '',
+    name: String(qt[1] || ''),
+    preClose,
+    points,
+    source: 'tencent'
+  };
+}
+
 async function getKline(secid, klt = 101, fqt = 1, limit = 320) {
   const key = `${secid}|${klt}|${fqt}`;
   const c = klineCache.get(key);
   if (c && Date.now() - c.ts < 45 * 1000) return c.data;
   const url = `${HIS}/api/qt/stock/kline/get?secid=${encodeURIComponent(secid)}&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61&klt=${klt}&fqt=${fqt}&beg=19900101&end=20500101&lmt=${limit}`;
-  const json = await apiGet(url, 12000);
-  const d = json && json.data;
-  if (!d || !Array.isArray(d.klines)) throw new Error('K线数据为空');
-  const klines = d.klines.slice(-limit).map((row) => {
-    const p = String(row).split(',');
-    return {
-      date: p[0],
-      open: num(p[1]),
-      close: num(p[2]),
-      high: num(p[3]),
-      low: num(p[4]),
-      volume: num(p[5]),
-      amount: num(p[6]),
-      amplitude: num(p[7]),
-      pct: num(p[8]),
-      change: num(p[9]),
-      turnover: num(p[10])
-    };
-  }).filter((x) => isNum(x.close));
-  const data = { secid, code: d.code, name: d.name, klt, klines, preClose: num(d.preKPrice) };
+  let data;
+  try {
+    const json = await apiGet(url, 12000);
+    const d = json && json.data;
+    if (!d || !Array.isArray(d.klines)) throw new Error('K线数据为空');
+    const klines = d.klines.slice(-limit).map((row) => {
+      const p = String(row).split(',');
+      return {
+        date: p[0],
+        open: num(p[1]),
+        close: num(p[2]),
+        high: num(p[3]),
+        low: num(p[4]),
+        volume: num(p[5]),
+        amount: num(p[6]),
+        amplitude: num(p[7]),
+        pct: num(p[8]),
+        change: num(p[9]),
+        turnover: num(p[10])
+      };
+    }).filter((x) => isNum(x.close));
+    if (!klines.length) throw new Error('K线数据为空');
+    data = { secid, code: d.code, name: d.name, klt, klines, preClose: num(d.preKPrice), source: 'eastmoney' };
+  } catch (primaryError) {
+    try {
+      data = await tencentKline(secid, klt, fqt, limit);
+    } catch (fallbackError) {
+      const err = new Error(`主数据源不可用（${primaryError.message}），备用源也不可用（${fallbackError.message}）`);
+      err.cause = primaryError;
+      throw err;
+    }
+  }
   klineCache.set(key, { ts: Date.now(), data });
   return data;
 }
@@ -662,23 +822,41 @@ async function getTrends(secid, ndays = 1) {
   const c = trendsCache.get(key);
   if (c && Date.now() - c.ts < 30 * 1000) return c.data;
   const url = `${HIS}/api/qt/stock/trends2/get?secid=${encodeURIComponent(secid)}&fields1=f1,f2,f3,f4,f5,f6,f7,f8&fields2=f51,f52,f53,f54,f55,f56,f57,f58&iscr=0&ndays=${ndays}`;
-  const json = await apiGet(url, 12000);
-  const d = json && json.data;
-  if (!d || !Array.isArray(d.trends)) throw new Error('分时数据为空');
-  const points = d.trends.map((row) => {
-    const p = String(row).split(',');
-    return {
-      time: p[0],
-      open: num(p[1]),
-      price: num(p[2]),
-      high: num(p[3]),
-      low: num(p[4]),
-      volume: num(p[5]),
-      amount: num(p[6]),
-      avg: num(p[7])
-    };
-  }).filter((x) => isNum(x.price));
-  const data = { secid, code: d.code, name: d.name, preClose: num(d.preClose), points };
+  let data;
+  try {
+    let json;
+    try {
+      json = await apiGet(url, 12000);
+    } catch (primaryError) {
+      // push2his 被代理/安全软件拦截时，同接口在 push2 也可用。
+      json = await apiGet(url.replace(HIS, EAST), 12000);
+    }
+    const d = json && json.data;
+    if (!d || !Array.isArray(d.trends) || !d.trends.length) throw new Error('分时数据为空');
+    const points = d.trends.map((row) => {
+      const p = String(row).split(',');
+      return {
+        time: p[0],
+        open: num(p[1]),
+        price: num(p[2]),
+        high: num(p[3]),
+        low: num(p[4]),
+        volume: num(p[5]),
+        amount: num(p[6]),
+        avg: num(p[7])
+      };
+    }).filter((x) => isNum(x.price));
+    if (!points.length) throw new Error('分时数据为空');
+    data = { secid, code: d.code, name: d.name, preClose: num(d.preClose), points, source: 'eastmoney' };
+  } catch (primaryError) {
+    try {
+      data = await tencentTrends(secid, ndays);
+    } catch (fallbackError) {
+      const err = new Error(`主数据源不可用（${primaryError.message}），备用源也不可用（${fallbackError.message}）`);
+      err.cause = primaryError;
+      throw err;
+    }
+  }
   trendsCache.set(key, { ts: Date.now(), data });
   return data;
 }

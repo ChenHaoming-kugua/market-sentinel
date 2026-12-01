@@ -112,9 +112,83 @@ function visibleStocks() {
 
 function applyTheme() {
   if (!appState) return;
-  document.body.dataset.theme = appState.settings.theme || 'dark';
+  const theme = appState.settings.theme || 'light';
+  document.body.dataset.theme = theme;
   document.body.dataset.up = appState.settings.upColor || 'red';
+  const btn = $('#btnTheme');
+  if (btn) {
+    btn.textContent = theme === 'light' ? '☾' : '☀';
+    btn.title = theme === 'light' ? '切换到深色' : '切换到浅色';
+  }
 }
+
+function renderIndexCards() {
+  if (!appState) return;
+  const box = $('#indexCards');
+  if (!box) return;
+  const cards = appState.stocks
+    .filter((s) => !s.hidden)
+    .sort((a, b) => (Number(b.pinned) - Number(a.pinned)) || (a.order - b.order))
+    .slice(0, 4);
+  box.innerHTML = cards.map((st) => {
+    const q = quotes[st.secid] || {};
+    const price = q.price;
+    const pct = q.pct;
+    const cls = cclass(pct);
+    const name = q.name || st.name;
+    return `<button class="index-card" data-secid="${st.secid}" title="打开 ${name} 图表">
+      <span class="index-name">${name}</span>
+      <strong>${fmt(price, price >= 1000 ? 2 : price < 10 ? 3 : 2)}</strong>
+      <div class="index-changes"><span class="${cls}">${fmt(q.change, 2)}</span><span class="${cls}">${fmtPct(pct)}</span></div>
+    </button>`;
+  }).join('');
+}
+
+function positionTotals() {
+  const rows = (appState ? appState.stocks : []).filter((s) => s.position && s.position.shares > 0);
+  let totalMv = 0;
+  let totalPnl = 0;
+  let totalDay = 0;
+  for (const st of rows) {
+    const q = quotes[st.secid] || {};
+    const price = Number(q.price) || Number(st.position.cost) || 0;
+    const shares = Number(st.position.shares) || 0;
+    const cost = Number(st.position.cost) || 0;
+    totalMv += price * shares;
+    totalPnl += (price - cost) * shares;
+    totalDay += q.prevClose ? (price - q.prevClose) * shares : 0;
+  }
+  return { rows, totalMv, totalPnl, totalDay };
+}
+
+function fmtMoney(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return '—';
+  return n.toLocaleString('zh-CN', { maximumFractionDigits: 0 });
+}
+
+function renderSummary() {
+  if (!appState) return;
+  const { rows, totalMv, totalPnl, totalDay } = positionTotals();
+  const total = $('#sumTotal');
+  const day = $('#sumDay');
+  const pnl = $('#sumPnl');
+  if (!total || !day || !pnl) return;
+  if (!rows.length) {
+    total.textContent = '¥—';
+    day.textContent = '—';
+    pnl.textContent = '—';
+    day.className = 'flat';
+    pnl.className = 'flat';
+    return;
+  }
+  total.textContent = '¥' + fmtMoney(totalMv);
+  day.textContent = (totalDay >= 0 ? '+' : '') + fmtMoney(totalDay);
+  day.className = cclass(totalDay);
+  pnl.textContent = (totalPnl >= 0 ? '+' : '') + fmtMoney(totalPnl) + '（' + fmtPct(totalMv - totalPnl > 0 ? totalPnl / (totalMv - totalPnl) * 100 : 0) + '）';
+  pnl.className = cclass(totalPnl);
+}
+
 
 function renderChips() {
   if (!appState) return;
@@ -148,7 +222,12 @@ function rowHtml(st) {
   const cls = cclass(pct);
   const name = q.name || st.name;
   const pos = st.position;
-  const posText = pos && pos.shares ? `持仓 ${pos.shares}` : '';
+  const shares = pos ? Number(pos.shares) || 0 : 0;
+  const cost = pos ? Number(pos.cost) || 0 : 0;
+  const cur = Number(price) || cost;
+  const posPnl = shares && cost ? (cur - cost) * shares : 0;
+  const posPnlPct = shares && cost ? (cur - cost) / cost * 100 : 0;
+  const priceSub = shares && cost ? `成本 ${fmt(cost, 3)}` : (q.turnover ? `换手 ${fmt(q.turnover)}%` : '');
   return `
     <div class="row" data-secid="${st.secid}" draggable="${activeGroup === 'all' ? 'false' : 'true'}">
       <div class="row-name">
@@ -156,15 +235,18 @@ function rowHtml(st) {
         <div class="row-sub">
           <span>${st.code || st.secid.split('.')[1]}</span>
           <span class="tag">${marketLabel(st.market)}</span>
-          <span>${q.amount ? '额 ' + fmtAmount(q.amount) : ''}</span>
-          ${posText ? `<span>${posText}</span>` : ''}
+          ${q.amount && !shares ? `<span>额 ${fmtAmount(q.amount)}</span>` : ''}
         </div>
       </div>
       <div class="row-price">
         <b>${fmt(price, price >= 1000 ? 2 : price < 10 ? 3 : 2)}</b>
-        <small>${q.turnover ? '换手 ' + fmt(q.turnover) + '%' : ''}</small>
+        <small>${priceSub}</small>
       </div>
-      <div class="row-change ${cls}">${fmtPct(pct)}</div>
+      <div class="row-change ${cls}">
+        <b>${fmtPct(pct)}</b>
+        <small>${fmt(q.change, 2)}</small>
+      </div>
+      <div class="row-pnl ${shares ? '' : 'empty'}">${shares ? `<b class="${cclass(posPnl)}">${posPnl >= 0 ? '+' : ''}${fmt(posPnl, 0)}</b><small>${fmtPct(posPnlPct)}</small>` : '<b class="flat">—</b>'}</div>
       <button class="row-more" data-more="${st.secid}" title="更多">⋯</button>
     </div>`;
 }
@@ -175,11 +257,13 @@ function renderList() {
   const scroll = list.scrollTop;
   const rows = visibleStocks();
   if (!rows.length) {
-    list.innerHTML = `<div class="empty">这个分组还没有股票。<br>点右上角「＋添加」，搜索代码或名称。</div>`;
+    list.innerHTML = `<div class="empty">这个分组还没有股票。<br>点右上角「＋」搜索代码或名称添加。</div>`;
   } else {
     list.innerHTML = rows.map(rowHtml).join('');
   }
   list.scrollTop = scroll;
+  const th = $('#tableHead');
+  if (th) th.classList.toggle('hidden', activeTab !== 'watch');
   if (activeTab === 'watch') {
     list.classList.remove('hidden');
     $('#alertsPane').classList.add('hidden');
@@ -287,12 +371,14 @@ function renderPositions() {
 
 function renderAll() {
   applyTheme();
+  renderIndexCards();
   renderChips();
   renderList();
   renderStatus();
   renderAlertBadge();
   renderAlerts();
   renderPositions();
+  renderSummary();
 }
 
 /* ---------------- 数据加载 ---------------- */
@@ -537,17 +623,32 @@ async function toggleFloat() {
 
 function bind() {
   $('#btnSettings').addEventListener('click', () => send('openOptions'));
+  $('#btnTheme').addEventListener('click', async () => {
+    if (!appState) return;
+    const next = appState.settings.theme === 'light' ? 'dark' : 'light';
+    try {
+      await send('saveSettings', { patch: { theme: next } });
+      await refreshState();
+      toast(next === 'light' ? '已切换浅色' : '已切换深色');
+    } catch (e) { toast(e.message); }
+  });
   $('#btnRefresh').addEventListener('click', async () => {
     $('#lastTs').textContent = '刷新中…';
     try {
       const data = await send('forcePoll');
       quotes = data.quotes || quotes;
       status = data.status || status;
-      renderList(); renderStatus();
+      renderIndexCards(); renderList(); renderStatus(); renderSummary();
+      if (activeTab === 'position') renderPositions();
     } catch (e) { toast(e.message); }
   });
   $('#btnFloat').addEventListener('click', toggleFloat);
   $('#btnAdd').addEventListener('click', openAddModal);
+
+  $('#indexCards').addEventListener('click', (e) => {
+    const card = e.target.closest('.index-card');
+    if (card) send('openChart', { secid: card.dataset.secid, name: stockName(card.dataset.secid) });
+  });
 
   $('#groupChips').addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');
@@ -703,8 +804,9 @@ function bind() {
       if (msg.type === 'quotes') {
         quotes = msg.quotes || quotes;
         status = msg.status || status;
-        renderList(); renderStatus();
+        renderIndexCards(); renderList(); renderStatus();
         if (activeTab === 'position') renderPositions();
+        renderSummary();
       }
       if (msg.type === 'alert') {
         if (!msg.log.silent) toast('🔔 ' + msg.log.name + '：' + msg.log.text, 4200);
@@ -723,6 +825,7 @@ function switchTab(tab) {
   activeTab = tab;
   $$('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
   $('#list').classList.toggle('hidden', tab !== 'watch');
+  $('#tableHead').classList.toggle('hidden', tab !== 'watch');
   $('#alertsPane').classList.toggle('hidden', tab !== 'alerts');
   $('#positionPane').classList.toggle('hidden', tab !== 'position');
   if (tab === 'alerts') { renderAlerts(); send('clearBadge').then(() => { if (appState) appState.meta.unread = 0; renderAlertBadge(); }); }

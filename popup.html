@@ -14,9 +14,11 @@
       <div class="brand-text"><b>行情哨兵</b><span>本地版</span></div>
     </div>
     <div class="top-actions">
+      <button id="btnAdd" class="icon-btn accent" title="添加自选">＋</button>
+      <button id="btnTheme" class="icon-btn" title="切换主题">☾</button>
       <button id="btnFloat" class="icon-btn" title="显示/隐藏网页浮窗（Ctrl+Shift+M）">▣</button>
-      <button id="btnRefresh" class="icon-btn" title="立即刷新">↻</button>
       <button id="btnSettings" class="icon-btn" title="设置">⚙</button>
+      <button id="btnRefresh" class="icon-btn" title="立即刷新">↻</button>
     </div>
   </header>
 
@@ -27,9 +29,16 @@
     <span id="lastTs" class="grow muted right"></span>
   </div>
 
+  <section class="index-panel">
+    <div id="indexCards" class="index-strip"></div>
+  </section>
+
   <div class="toolbar">
     <div id="groupChips" class="chips"></div>
-    <button id="btnAdd" class="primary sm">＋添加</button>
+  </div>
+
+  <div id="tableHead" class="table-head">
+    <span>股票</span><span>最新/成本价</span><span>当日涨跌</span><span>持仓盈亏</span><span></span>
   </div>
 
   <main id="list" class="list" aria-live="polite"></main>
@@ -37,13 +46,19 @@
   <section id="alertsPane" class="pane hidden">
     <div class="pane-head"><b>提醒</b><span id="alertsCount" class="muted"></span></div>
     <div id="alertList" class="alert-list"></div>
-    <div id="alertEmpty" class="empty small">还没有提醒。在自选行点 🔔 添加价格 / 涨跌幅 / 异动提醒。</div>
+    <div id="alertEmpty" class="empty small">还没有提醒。在自选行点「⋯」→ 新建提醒，设置价格 / 涨跌幅 / 异动条件。</div>
   </section>
 
   <section id="positionPane" class="pane hidden">
     <div class="pane-head"><b>持仓</b><span id="positionSummary" class="muted"></span></div>
     <div id="positionList" class="pos-list"></div>
     <div id="positionEmpty" class="empty small">在自选行点「⋯」→ 设置持仓，填入份额与成本价。</div>
+  </section>
+
+  <section id="summaryStrip" class="summary-strip">
+    <div class="summary-card"><span>总资产</span><b id="sumTotal">¥—</b></div>
+    <div class="summary-card"><span>当日盈亏</span><b id="sumDay" class="flat">—</b></div>
+    <div class="summary-card"><span>持仓盈亏</span><b id="sumPnl" class="flat">—</b></div>
   </section>
 
   <nav class="tabbar">

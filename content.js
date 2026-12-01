@@ -72,15 +72,15 @@
   }
 
   function css() {
-    const theme = (appState && appState.settings.theme) || 'dark';
+    const theme = (appState && appState.settings.theme) || 'light';
     const upColor = (appState && appState.settings.upColor) || 'red';
     const fs = (appState && appState.settings.float.fontSize) || 12;
-    const bg = theme === 'light' ? '255,255,255' : '15,23,42';
-    const fg = theme === 'light' ? '#0f172a' : '#e8edf7';
-    const muted = theme === 'light' ? '#64748b' : '#8b98ad';
-    const line = theme === 'light' ? 'rgba(15,23,42,.10)' : 'rgba(148,163,184,.16)';
-    const up = upColor === 'green' ? '#22c55e' : '#ef4444';
-    const down = upColor === 'green' ? '#ef4444' : '#22c55e';
+    const bg = theme === 'light' ? '255,255,255' : '18,27,44';
+    const fg = theme === 'light' ? '#1f2a37' : '#e8eef8';
+    const muted = theme === 'light' ? '#66758a' : '#93a1b5';
+    const line = theme === 'light' ? '#dfe5ed' : '#26344c';
+    const up = upColor === 'green' ? '#4f896e' : '#b35b55';
+    const down = upColor === 'green' ? '#b35b55' : '#4f896e';
     return `
       .panel {
         position: fixed; z-index: 2147483000;

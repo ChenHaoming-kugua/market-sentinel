@@ -4,7 +4,7 @@
 
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white)
 ![No Login](https://img.shields.io/badge/No%20Login-Local%20Only-22c55e)
-![Version](https://img.shields.io/badge/version-1.0.0-8b5cf6)
+![Version](https://img.shields.io/badge/version-1.0.1-8b5cf6)
 
 支持 Chrome / Edge（Chromium 内核，版本 ≥ 116）。安装后即可使用全部本地功能，包括通常被放在登录墙后面的分时与 K 线。
 
@@ -15,10 +15,10 @@
 市面上的同类插件，常用功能要注册账号，K 线还要登录，数据也会同步到云端。这个版本把能本地的部分全部放回本地：
 
 - 不接账号、不接云端、不上传自选和持仓
-- K 线、分时直接走东方财富公开行情接口
+- K 线、分时优先走东方财富公开行情接口；主源被代理/安全软件拦截时自动切腾讯备用源
 - 所有配置保存在 `chrome.storage.local`，可导出 JSON 备份
 
-本项目为独立实现，不包含原插件代码。
+本项目为独立实现，不包含原插件代码。界面按参考版的「指数概览 + 自选表格 + 资产汇总」信息层级重做，使用浅色卡片与红涨绿跌配色。
 
 ## 功能
 
@@ -32,6 +32,8 @@
 - 主图：MA5/10/20/60、BOLL 布林带
 - 副图：MACD、KDJ、RSI、成交量
 - 十字光标、OHLC 提示、缩放拖动；可跳转东方财富/雪球
+
+![K 线图](docs/chart.png)
 
 ### 提醒
 在自选行点 `⋯` →「新建提醒」，支持：
@@ -133,3 +135,4 @@ market-sentinel/
 ## 免责声明
 
 本工具仅供个人学习与行情观察，不构成任何投资建议。行情数据版权归原数据提供方所有。
+
