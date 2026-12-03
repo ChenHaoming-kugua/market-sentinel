@@ -232,8 +232,9 @@ function renderSummary() {
   }
   const dayAmount = (totalDay >= 0 ? '+' : '') + fmtMoney(totalDay);
   const pnlAmount = (totalPnl >= 0 ? '+' : '') + fmtMoney(totalPnl);
-  day.innerHTML = profitValueHtml(dayAmount, totalDay / totalCost * 100);
-  pnl.innerHTML = profitValueHtml(pnlAmount, totalPnl / totalCost * 100);
+  const dayBase = totalMv - totalDay;
+  day.innerHTML = profitValueHtml(dayAmount, dayBase > 0 ? totalDay / dayBase * 100 : 0);
+  pnl.innerHTML = profitValueHtml(pnlAmount, totalCost > 0 ? totalPnl / totalCost * 100 : 0);
   day.className = 'summary-value ' + cclass(totalDay);
   pnl.className = 'summary-value ' + cclass(totalPnl);
 }
