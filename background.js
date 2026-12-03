@@ -7,6 +7,7 @@
 
 const EAST = 'https://push2.eastmoney.com';
 const HIS = 'https://push2his.eastmoney.com';
+const TENCENT = 'https://qt.gtimg.cn';
 const SEARCH_TOKEN = 'D43BF722C8E33BDC906FB84D85E326E8';
 const QUOTE_FIELDS = 'f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13,f14,f15,f16,f17,f18,f20,f21,f22,f23,f24,f25,f26,f62,f100';
 
@@ -62,6 +63,7 @@ let state = null;
 let quotes = {};
 let prevQuotes = {};
 let lastPollTs = 0;
+let quoteSource = 'eastmoney';
 let polling = false;
 let checkingAlerts = false;
 let lastNotifyTs = 0;
@@ -253,6 +255,7 @@ function statusInfo() {
   const used = useMarkets();
   const openAny = used.some((x) => x[1]);
   const parts = used.map(([n, o]) => n + (o ? '·开市' : '·休市'));
+  if (quoteSource === 'tencent') parts.push('腾讯备用行情');
   return {
     open: openAny,
     text: openAny ? '交易中' : '休市',
@@ -298,8 +301,7 @@ function chunk(arr, size) {
 
 async function fetchQuotes(secids) {
   const out = {};
-  for (const part of chunk(secids, 40)) {
-    const url = `${EAST}/api/qt/ulist.np/get?fltt=2&invt=2&fields=${QUOTE_FIELDS}&secids=${encodeURIComponent(part.join(','))}`;
+  for (const part of chunk(secids, 40)) {    const url = `${EAST}/api/qt/ulist.np/get?fltt=2&invt=2&fields=${QUOTE_FIELDS}&secids=${encodeURIComponent(part.join(','))}`;
     const json = await apiGet(url);
     const diff = json && json.data && json.data.diff;
     if (!Array.isArray(diff)) continue;
@@ -340,6 +342,73 @@ async function fetchQuotes(secids) {
   return out;
 }
 
+/* 腾讯备用行情：东方财富接口被网络/代理拦截（Failed to fetch）时兜底 */
+function tencentId(st) {
+  const code = String(st.code || String(st.secid).split('.')[1] || '');
+  const market = marketOf(st.secid, null);
+  if (market === 'SH') return 'sh' + code;
+  if (market === 'SZ') return 'sz' + code;
+  if (market === 'BJ') return 'bj' + code;
+  if (market === 'HK') return 'hk' + code.padStart(5, '0');
+  return '';
+}
+
+async function fetchQuotesTencent(stocks) {
+  const map = new Map();
+  for (const st of stocks) {
+    const id = tencentId(st);
+    if (id) map.set(id, st);
+  }
+  const out = {};
+  if (!map.size) return out;
+  for (const part of chunk([...map.keys()], 50)) {
+    const res = await fetch(`${TENCENT}/q=${part.join(',')}`, { cache: 'no-store', credentials: 'omit' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const buf = await res.arrayBuffer();
+    const text = new TextDecoder('gbk').decode(buf);
+    for (const line of text.split('\n')) {
+      const m = line.match(/^v_([^=]+)="([^"]*)"/);
+      if (!m) continue;
+      const st = map.get(m[1]);
+      const f = m[2].split('~');
+      if (!st || f.length < 35) continue;
+      const price = num(f[3]);
+      const prevClose = num(f[4]);
+      if (price === null) continue;
+      out[st.secid] = {
+        secid: st.secid,
+        code: String(f[2] || st.code || ''),
+        name: String(f[1] || st.name || ''),
+        market: marketOf(st.secid, null),
+        price,
+        pct: num(f[32]),
+        change: num(f[31]),
+        volume: num(f[6]),
+        amount: num(f[37]) !== null ? num(f[37]) * 10000 : null,
+        amplitude: num(f[43]),
+        turnover: num(f[38]),
+        pe: num(f[39]),
+        volRatio: null,
+        speed: null,
+        high: num(f[33]),
+        low: num(f[34]),
+        open: num(f[5]),
+        prevClose,
+        mcap: num(f[45]) !== null ? num(f[45]) * 1e8 : null,
+        floatMcap: num(f[44]) !== null ? num(f[44]) * 1e8 : null,
+        pb: num(f[46]),
+        pct60: null,
+        pctYtd: null,
+        mainIn: null,
+        industry: '',
+        source: 'tencent',
+        ts: Date.now()
+      };
+    }
+  }
+  return out;
+}
+
 async function poll(force = false) {
   await ready;
   if (polling) return { ok: false, reason: 'busy' };
@@ -352,7 +421,22 @@ async function poll(force = false) {
     const list = state.stocks.filter((s) => !s.hidden).map((s) => s.secid);
     if (!list.length) { lastPollTs = Date.now(); return { ok: true, count: 0 }; }
     prevQuotes = quotes;
-    const got = await fetchQuotes(list);
+    const tracked = state.stocks.filter((s) => !s.hidden);
+    let got = {};
+    let firstErr = null;
+    try {
+      got = await fetchQuotes(list);
+    } catch (e) {
+      firstErr = e;
+      console.warn('eastmoney quotes failed, trying tencent', e);
+    }
+    if (!Object.keys(got).length) {
+      got = await fetchQuotesTencent(tracked);
+      quoteSource = 'tencent';
+    } else {
+      quoteSource = 'eastmoney';
+    }
+    if (!Object.keys(got).length && firstErr) throw new Error('行情源连接失败：' + (firstErr.message || firstErr));
     if (Object.keys(got).length) quotes = { ...quotes, ...got };
     lastPollTs = Date.now();
     state.meta.lastPollTs = lastPollTs;

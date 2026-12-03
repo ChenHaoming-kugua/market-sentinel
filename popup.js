@@ -126,6 +126,7 @@ function applyTheme() {
 function updateIndexScrollHints() {
   const box = $('#indexCards');
   if (!box) return;
+  if (box.scrollTop) box.scrollTop = 0;
   const max = box.scrollWidth - box.clientWidth;
   box.classList.toggle('can-left', box.scrollLeft > 2);
   box.classList.toggle('can-right', max > 2 && box.scrollLeft < max - 2);
