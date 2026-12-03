@@ -131,33 +131,50 @@ body { overflow: hidden; }
 .statusbar #statusDetail { overflow: hidden; text-overflow: ellipsis; }
 .statusbar #lastTs { margin-left: auto; padding-left: 8px; }
 
-/* 指数卡片 */
-.index-panel { padding: 2px 12px 7px; flex: none; }
-.index-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+/* 指数概览：整条一个容器，竖线分格，可左右拖动查看更多 */
+.index-panel { padding: 0 12px 8px; flex: none; }
+.index-panel[hidden] { display: none; }
+.index-strip {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+  scroll-snap-type: x proximity;
+}
+.index-strip::-webkit-scrollbar { display: none; }
+.index-strip.dragging { cursor: grabbing; scroll-snap-type: none; }
+.index-strip.can-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
+.index-strip.can-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 26px), transparent); }
+.index-strip.can-left.can-right { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 26px, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, transparent 0, #000 26px, #000 calc(100% - 26px), transparent); }
 .index-card {
   appearance: none;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1px;
+  gap: 2px;
+  flex: 1 0 112px;
   min-width: 0;
-  padding: 8px 9px 7px;
+  padding: 9px 10px 8px;
   text-align: left;
   color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--line);
   cursor: pointer;
-  transition: border-color .15s, background .15s, transform .15s, box-shadow .15s;
+  transition: background .15s;
+  scroll-snap-align: start;
 }
-.index-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
-  background: var(--surface-2);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 10%, transparent);
-}
-.index-name { color: var(--muted); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.index-card strong { font-size: 14px; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.index-changes { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 9.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.index-card:first-child { border-left: 0; }
+.index-card:hover { background: var(--surface-2); }
+.index-name { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.index-card strong { font-size: 16px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.index-changes { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .index-changes span + span { border-left: 1px solid var(--line); padding-left: 5px; }
 
 /* 分组条 */
@@ -366,6 +383,9 @@ body { overflow: hidden; }
   text-overflow: clip;
 }
 .summary-value.masked { color: var(--muted); font-weight: 600; letter-spacing: 2px; }
+.summary-value.up { color: var(--up); }
+.summary-value.down { color: var(--down); }
+.summary-value.flat { color: var(--muted); }
 .summary-profit-value { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 4px; row-gap: 0; min-width: 0; }
 .summary-profit-value__amount { display: block; white-space: nowrap; }
 .summary-profit-value__percent { color: inherit; font-size: 10px; font-weight: 600; line-height: 13px; white-space: nowrap; }

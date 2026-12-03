@@ -12,6 +12,7 @@ let activeTab = 'watch';
 let activeGroup = 'all';
 let editingAlertId = null;
 let menuSecid = null;
+let indexDragActive = false;
 
 const ALERT_TYPES = {
   price_above: { label: '价格达到', unit: '元', value: true, def: (q) => q && q.price },
@@ -122,26 +123,37 @@ function applyTheme() {
   }
 }
 
-function renderIndexCards() {
-  if (!appState) return;
+function updateIndexScrollHints() {
   const box = $('#indexCards');
   if (!box) return;
+  const max = box.scrollWidth - box.clientWidth;
+  box.classList.toggle('can-left', box.scrollLeft > 2);
+  box.classList.toggle('can-right', max > 2 && box.scrollLeft < max - 2);
+}
+
+function renderIndexCards() {
+  if (!appState) return;
+  if (indexDragActive) return;
+  const box = $('#indexCards');
+  if (!box) return;
+  const panel = box.closest('.index-panel');
   const cards = appState.stocks
-    .filter((s) => !s.hidden)
-    .sort((a, b) => (Number(b.pinned) - Number(a.pinned)) || (a.order - b.order))
-    .slice(0, 4);
+    .filter((s) => !s.hidden && s.groupId === 'g_market')
+    .sort((a, b) => (a.order || 0) - (b.order || 0));
+  if (panel) panel.hidden = cards.length === 0;
+  const keepLeft = box.scrollLeft;
   box.innerHTML = cards.map((st) => {
     const q = quotes[st.secid] || {};
-    const price = q.price;
-    const pct = q.pct;
-    const cls = cclass(pct);
     const name = q.name || st.name;
-    return `<button class="index-card" data-secid="${st.secid}" title="打开 ${name} 图表">
+    const cls = cclass(q.pct);
+    return `<button class="index-card" data-secid="${st.secid}" data-name="${name}" title="打开 ${name} 图表">
       <span class="index-name">${name}</span>
-      <strong>${fmt(price, price >= 1000 ? 2 : price < 10 ? 3 : 2)}</strong>
-      <div class="index-changes"><span class="${cls}">${fmt(q.change, 2)}</span><span class="${cls}">${fmtPct(pct)}</span></div>
+      <strong>${fmt(q.price, 2)}</strong>
+      <div class="index-changes"><span class="${cls}">${fmt(q.change, 2)}</span><span class="${cls}">${fmtPct(q.pct)}</span></div>
     </button>`;
   }).join('');
+  box.scrollLeft = keepLeft;
+  updateIndexScrollHints();
 }
 
 function positionTotals() {
@@ -698,9 +710,65 @@ function bind() {
     }
   });
 
-  $('#indexCards').addEventListener('click', (e) => {
+  const indexStrip = $('#indexCards');
+  let dragging = null;
+  let dragMoved = false;
+  let momentum = 0;
+  const stopDragListeners = () => {
+    window.removeEventListener('pointermove', onIndexMove);
+    window.removeEventListener('pointerup', endIndexDrag);
+    window.removeEventListener('pointercancel', endIndexDrag);
+  };
+  function glide() {
+    if (dragging || Math.abs(momentum) < 0.4) { momentum = 0; indexDragActive = false; updateIndexScrollHints(); return; }
+    indexStrip.scrollLeft += momentum;
+    momentum *= 0.92;
+    requestAnimationFrame(glide);
+  }
+  function endIndexDrag(e) {
+    if (!dragging || e.pointerId !== dragging.id) return;
+    momentum = -dragging.v * 14;
+    dragging = null;
+    indexStrip.classList.remove('dragging');
+    stopDragListeners();
+    if (Math.abs(momentum) > 1) requestAnimationFrame(glide);
+    else indexDragActive = false;
+    updateIndexScrollHints();
+    setTimeout(() => { dragMoved = false; }, 0);
+  }
+  function onIndexMove(e) {
+    if (!dragging || e.pointerId !== dragging.id) return;
+    const dx = e.clientX - dragging.x;
+    if (Math.abs(dx) > 4) dragMoved = true;
+    indexStrip.scrollLeft = dragging.left - dx;
+    const now = performance.now();
+    const dt = now - dragging.lastT;
+    if (dt > 0) dragging.v = (e.clientX - dragging.lastX) / dt;
+    dragging.lastX = e.clientX;
+    dragging.lastT = now;
+  }
+  indexStrip.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    momentum = 0;
+    dragMoved = false;
+    indexDragActive = true;
+    dragging = { id: e.pointerId, x: e.clientX, left: indexStrip.scrollLeft, lastX: e.clientX, lastT: performance.now(), v: 0 };
+    indexStrip.classList.add('dragging');
+    window.addEventListener('pointermove', onIndexMove);
+    window.addEventListener('pointerup', endIndexDrag);
+    window.addEventListener('pointercancel', endIndexDrag);
+  });
+  indexStrip.addEventListener('scroll', updateIndexScrollHints, { passive: true });
+  indexStrip.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    if (indexStrip.scrollWidth <= indexStrip.clientWidth) return;
+    indexStrip.scrollLeft += e.deltaY;
+    e.preventDefault();
+  }, { passive: false });
+  indexStrip.addEventListener('click', (e) => {
+    if (dragMoved) { dragMoved = false; return; }
     const card = e.target.closest('.index-card');
-    if (card) send('openChart', { secid: card.dataset.secid, name: stockName(card.dataset.secid) });
+    if (card) send('openChart', { secid: card.dataset.secid, name: card.dataset.name || stockName(card.dataset.secid) });
   });
 
   $('#groupChips').addEventListener('click', (e) => {
