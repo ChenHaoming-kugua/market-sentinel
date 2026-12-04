@@ -63,7 +63,6 @@ let state = null;
 let quotes = {};
 let prevQuotes = {};
 let lastPollTs = 0;
-let quoteSource = 'eastmoney';
 let polling = false;
 let checkingAlerts = false;
 let lastNotifyTs = 0;
@@ -255,7 +254,6 @@ function statusInfo() {
   const used = useMarkets();
   const openAny = used.some((x) => x[1]);
   const parts = used.map(([n, o]) => n + (o ? '·开市' : '·休市'));
-  if (quoteSource === 'tencent') parts.push('腾讯备用行情');
   return {
     open: openAny,
     text: openAny ? '交易中' : '休市',
@@ -432,9 +430,6 @@ async function poll(force = false) {
     }
     if (!Object.keys(got).length) {
       got = await fetchQuotesTencent(tracked);
-      quoteSource = 'tencent';
-    } else {
-      quoteSource = 'eastmoney';
     }
     if (!Object.keys(got).length && firstErr) throw new Error('行情源连接失败：' + (firstErr.message || firstErr));
     if (Object.keys(got).length) quotes = { ...quotes, ...got };

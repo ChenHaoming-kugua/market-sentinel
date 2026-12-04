@@ -431,9 +431,7 @@ async function loadChart() {
     }
     currentData = data;
     const src = $('#dataSource');
-    if (src) src.textContent = data.source === 'tencent'
-      ? '数据：腾讯备用行情 · K线前复权'
-      : '数据：东方财富公开行情接口 · K线前复权';
+    if (src) src.textContent = '数据：公开行情接口 · K线前复权';
     setHeader();
     const opt = mode === 'trend' ? makeTrendOption(data) : makeKlineOption(data);
     if (!chart) {
